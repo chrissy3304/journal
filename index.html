@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Journal">
+<meta name="theme-color" content="#0f1115">
+<title>Journal</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #171a21;
+    --line: #1e232c;
+    --text: #e8eaed;
+    --muted: #7b8291;
+    --blue: #3b82f6;
+    --green: #16a34a;
+    --red: #ef4444;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    padding-bottom: 40px;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 0 16px; }
+
+  .header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(15,17,21,0.95);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  }
+  .header-inner { max-width: 480px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .date-main { font-size: 17px; font-weight: 700; letter-spacing: 0.2px; }
+  .date-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .link-btn { background: none; border: none; color: #60a5fa; font-size: inherit; padding: 0; text-decoration: underline; cursor: pointer; font-family: inherit; }
+  .icon-btn {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: #1b1f27; border: 1px solid #2a303b; color: var(--text);
+    font-size: 20px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .icon-btn:active { background: #232833; }
+
+  .field { margin: 20px 0; }
+  .field-label { font-size: 14px; font-weight: 600; color: #c7ccd6; margin-bottom: 8px; }
+  .scale { display: flex; gap: 8px; }
+  .scale button {
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 1px solid #2a303b; background: #1b1f27; color: #c7ccd6;
+    font-size: 17px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+    flex-shrink: 0;
+  }
+  .scale button.selected { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .scale button:active { background: #232833; }
+  .scale button.selected:active { background: #2563eb; }
+  .anchors { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .text-input, .num-input, select {
+    width: 100%; background: #1b1f27; border: 1px solid #2a303b; color: var(--text);
+    border-radius: 10px; padding: 12px; font-size: 16px; font-family: inherit;
+    margin-top: 8px;
+  }
+  .text-input:focus, .num-input:focus, select:focus { outline: none; border-color: var(--blue); }
+  .num-input { width: 140px; }
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 15px;
+  }
+  .toggle-row input { width: 22px; height: 22px; accent-color: var(--blue); }
+  .section-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin: 26px 0 4px; }
+
+  .btn {
+    width: 100%; padding: 15px; border-radius: 14px; border: none;
+    font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-primary:active { background: #2563eb; }
+  .btn-secondary { background: #1b1f27; color: var(--text); border: 1px solid #2a303b; }
+  .btn-secondary:active { background: #232833; }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row .btn { flex: 1; }
+  .export-note { font-size: 11px; color: var(--muted); text-align: center; margin-top: 8px; }
+  #saveBtn { margin-top: 28px; }
+  #exportSection { margin-top: 16px; }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(0,0,0,0.65);
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: calc(70px + env(safe-area-inset-top)) 16px 16px;
+  }
+  .overlay.hidden { display: none; }
+  .cal-panel {
+    background: var(--card); border: 1px solid #232833; border-radius: 18px;
+    width: min(100%, 380px); padding: 14px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+  }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .cal-title { font-size: 15px; font-weight: 700; }
+  .cal-nav {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: #1b1f27; border: 1px solid #2a303b; color: var(--text);
+    font-size: 16px; cursor: pointer;
+  }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .cal-dow { text-align: center; font-size: 10px; color: var(--muted); padding: 4px 0; font-weight: 600; }
+  .day {
+    aspect-ratio: 1 / 1; border-radius: 10px; border: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; background: transparent; color: #c7ccd6;
+    font-family: inherit; padding: 0;
+  }
+  .day.neutral { color: #3d4350; }
+  .day.future { background: #1b1f27; color: #4b5261; }
+  .day.missed { background: #3b1c1c; color: #f87171; }
+  .day.logged { background: #14532d; color: #4ade80; }
+  .day.today { background: #2563eb; color: #fff; box-shadow: 0 0 0 2px #93c5fd inset; }
+  .day.today.logged { background: #16a34a; }
+  .day.clickable { cursor: pointer; }
+  .day.clickable:active { transform: scale(0.94); }
+  .cal-legend { display: flex; gap: 12px; margin-top: 12px; font-size: 10px; color: var(--muted); flex-wrap: wrap; justify-content: center; }
+  .legend-dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+
+  .toast {
+    position: fixed; bottom: calc(24px + env(safe-area-inset-bottom)); left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #232833; color: #fff; border: 1px solid #333a46;
+    padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+    z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div>
+      <div id="dateMain" class="date-main">Today</div>
+      <div id="dateSub" class="date-sub">Not logged</div>
+    </div>
+    <button id="calBtn" class="icon-btn" aria-label="Open calendar">📅</button>
+  </div>
+</div>
+
+<main class="wrap">
+  <div id="formFields"></div>
+
+  <section class="field">
+    <div class="field-label">Weight (kg)</div>
+    <input type="number" id="weight" class="num-input" inputmode="decimal" step="0.1" min="0" placeholder="77.2">
+  </section>
+
+  <label class="toggle-row">
+    <span>Meal prep day?</span>
+    <input type="checkbox" id="meal_prep">
+  </label>
+  <label class="toggle-row">
+    <span>Corrective exercises done? (Stretching routine)</span>
+    <input type="checkbox" id="corrective">
+  </label>
+
+  <section class="field">
+    <div class="field-label">Note</div>
+    <input type="text" id="note" class="text-input" maxlength="200" placeholder="One line — how it felt, anything unusual">
+  </section>
+
+  <button id="saveBtn" class="btn btn-primary">Save</button>
+
+  <div id="exportSection">
+    <div class="section-title">Export</div>
+    <select id="monthSelect"></select>
+    <div class="btn-row" style="margin-top:10px">
+      <button id="exportBtn" class="btn btn-secondary">Export CSV</button>
+      <button id="shareBtn" class="btn btn-secondary" style="display:none">Share</button>
+    </div>
+    <div id="exportNote" class="export-note"></div>
+  </div>
+</main>
+
+<div id="calendarOverlay" class="overlay hidden">
+  <div class="cal-panel">
+    <div class="cal-head">
+      <button class="cal-nav" id="prevMonth">‹</button>
+      <div class="cal-title" id="calTitle"></div>
+      <button class="cal-nav" id="nextMonth">›</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-legend">
+      <span><span class="legend-dot" style="background:#14532d"></span>Logged</span>
+      <span><span class="legend-dot" style="background:#3b1c1c"></span>Missed</span>
+      <span><span class="legend-dot" style="background:#2563eb"></span>Today</span>
+      <span><span class="legend-dot" style="background:#1b1f27"></span>Future</span>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const KEY = 'journal_v1';
+  const KEY_LAST_EXPORT = 'journal_last_export';
+  const START = '2026-12-28';
+
+  const FIELDS = [
+    { key: 'sleep',      label: 'Sleep quality', anchors: '1 terrible · 3 okay · 5 excellent' },
+    { key: 'energy',     label: 'Energy',        anchors: '1 exhausted · 3 okay · 5 buzzing' },
+    { key: 'soreness',   label: 'Soreness',      anchors: '1 none · 3 moderate · 5 severe', extra: true },
+    { key: 'stress',     label: 'Stress',        anchors: '1 none · 3 moderate · 5 severe' },
+    { key: 'motivation', label: 'Motivation',    anchors: '1 none · 3 okay · 5 high' },
+    { key: 'rpe',        label: 'Session RPE',   anchors: '1 very easy · 3 moderate · 5 maximal' }
+  ];
+
+  let entries = {};
+  let selectedDate = todayStr();
+  let viewMonth = todayStr().slice(0, 7);
+
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      entries = raw ? JSON.parse(raw) : {};
+      if (!entries || typeof entries !== 'object') entries = {};
+    } catch (e) {
+      entries = {};
+    }
+  }
+
+  function saveStore() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(entries));
+    } catch (e) {
+      toast('Could not save — storage full?');
+    }
+  }
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove('show'); }, 1600);
+  }
+
+  function buildForm() {
+    const host = document.getElementById('formFields');
+    FIELDS.forEach(function (f) {
+      const sec = document.createElement('section');
+      sec.className = 'field';
+      let html = '<div class="field-label">' + f.label + '</div>' +
+        '<div class="scale" data-field="' + f.key + '">';
+      for (let v = 1; v <= 5; v++) {
+        html += '<button type="button" data-v="' + v + '">' + v + '</button>';
+      }
+      html += '</div>';
+      html += '<div class="anchors">' + f.anchors + '</div>';
+      if (f.extra) {
+        html += '<input type="text" id="soreness_location" class="text-input" maxlength="60" placeholder="Where? e.g. calves, right knee">';
+      }
+      sec.innerHTML = html;
+      host.appendChild(sec);
+    });
+
+    document.querySelectorAll('.scale').forEach(function (scale) {
+      scale.addEventListener('click', function (e) {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const field = scale.dataset.field;
+        const val = Number(btn.dataset.v);
+        const cur = selectedValue(field);
+        setScale(field, cur === val ? null : val);
+      });
+    });
+  }
+
+  function setScale(field, value) {
+    const scale = document.querySelector('.scale[data-field="' + field + '"]');
+    if (!scale) return;
+    scale.querySelectorAll('button').forEach(function (b) {
+      b.classList.toggle('selected', value != null && Number(b.dataset.v) === value);
+    });
+  }
+
+  function selectedValue(field) {
+    const scale = document.querySelector('.scale[data-field="' + field + '"]');
+    if (!scale) return null;
+    const b = scale.querySelector('button.selected');
+    return b ? Number(b.dataset.v) : null;
+  }
+
+  function loadEntry(dateStr) {
+    const e = entries[dateStr] || {};
+    FIELDS.forEach(function (f) { setScale(f.key, e[f.key] != null ? e[f.key] : null); });
+    document.getElementById('soreness_location').value = e.soreness_location || '';
+    document.getElementById('weight').value = e.weight != null ? e.weight : '';
+    document.getElementById('meal_prep').checked = !!e.meal_prep;
+    document.getElementById('corrective').checked = !!e.corrective;
+    document.getElementById('note').value = e.note || '';
+  }
+
+  function collectEntry() {
+    const e = {};
+    FIELDS.forEach(function (f) { e[f.key] = selectedValue(f.key); });
+    e.soreness_location = document.getElementById('soreness_location').value.trim() || null;
+    const w = document.getElementById('weight').value;
+    e.weight = w === '' ? null : Number(w);
+    e.meal_prep = document.getElementById('meal_prep').checked ? 1 : 0;
+    e.corrective = document.getElementById('corrective').checked ? 1 : 0;
+    e.note = document.getElementById('note').value.trim() || null;
+    return e;
+  }
+
+  function isBlank(e) {
+    return e.sleep == null && e.energy == null && e.motivation == null &&
+           e.soreness == null && e.stress == null && e.rpe == null &&
+           e.weight == null && !e.soreness_location && !e.note &&
+           !e.meal_prep && !e.corrective;
+  }
+
+  function renderHeader() {
+    const isToday = selectedDate === todayStr();
+    const d = new Date(selectedDate + 'T00:00:00');
+    const label = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    document.getElementById('dateMain').textContent = (isToday ? 'Today · ' : '') + label;
+
+    const sub = document.getElementById('dateSub');
+    const logged = !!entries[selectedDate];
+    if (isToday) {
+      sub.textContent = logged ? 'Logged ✓' : 'Not logged yet';
+    } else {
+      sub.innerHTML = (logged ? 'Logged ✓ · ' : 'Not logged · ') +
+        '<button type="button" class="link-btn" id="backToday">Back to today</button>';
+      const bt = document.getElementById('backToday');
+      if (bt) bt.onclick = function () {
+        selectedDate = todayStr();
+        loadEntry(selectedDate);
+        renderHeader();
+      };
+    }
+  }
+
+  function openCalendar() {
+    viewMonth = todayStr().slice(0, 7);
+    renderCalendar();
+    document.getElementById('calendarOverlay').classList.remove('hidden');
+  }
+
+  function closeCalendar() {
+    document.getElementById('calendarOverlay').classList.add('hidden');
+  }
+
+  function renderCalendar() {
+    const parts = viewMonth.split('-');
+    const y = Number(parts[0]), m = Number(parts[1]);
+    const title = new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    document.getElementById('calTitle').textContent = title;
+
+    const firstDow = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+    const days = new Date(y, m, 0).getDate();
+    const today = todayStr();
+
+    let html = '';
+    ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(function (d) {
+      html += '<div class="cal-dow">' + d + '</div>';
+    });
+    for (let i = 0; i < firstDow; i++) html += '<div></div>';
+
+    for (let day = 1; day <= days; day++) {
+      const ds = y + '-' + String(m).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+      let cls = 'day';
+      let clickable = false;
+      if (ds < START) {
+        cls += ' neutral';
+      } else if (ds > today) {
+        cls += ' future';
+      } else if (ds === today) {
+        cls += ' today';
+        if (entries[ds]) cls += ' logged';
+        clickable = true;
+      } else {
+        cls += entries[ds] ? ' logged' : ' missed';
+        clickable = true;
+      }
+      if (clickable) cls += ' clickable';
+      html += '<button type="button" class="' + cls + '" data-date="' + ds + '"' + (clickable ? '' : ' disabled') + '>' + day + '</button>';
+    }
+
+    const grid = document.getElementById('calGrid');
+    grid.innerHTML = html;
+
+    grid.querySelectorAll('button.clickable').forEach(function (b) {
+      b.addEventListener('click', function () {
+        selectedDate = b.dataset.date;
+        loadEntry(selectedDate);
+        renderHeader();
+        closeCalendar();
+      });
+    });
+  }
+
+  function shiftMonth(delta) {
+    const parts = viewMonth.split('-');
+    const d = new Date(Number(parts[0]), Number(parts[1]) - 1 + delta, 1);
+    viewMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    renderCalendar();
+  }
+
+  function csvEsc(v) {
+    const s = String(v == null ? '' : v);
+    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function buildCSV(monthStr) {
+    const lines = ['date,sleep_quality,energy,soreness,soreness_location,stress,motivation,weight_kg,session_rpe,meal_prep,corrective_exercises,note'];
+    Object.keys(entries).filter(function (k) {
+      return k.indexOf(monthStr) === 0 && !isBlank(entries[k]);
+    }).sort().forEach(function (k) {
+      const e = entries[k];
+      lines.push([
+        k,
+        e.sleep == null ? '' : e.sleep,
+        e.energy == null ? '' : e.energy,
+        e.soreness == null ? '' : e.soreness,
+        csvEsc(e.soreness_location || ''),
+        e.stress == null ? '' : e.stress,
+        e.motivation == null ? '' : e.motivation,
+        e.weight == null ? '' : e.weight,
+        e.rpe == null ? '' : e.rpe,
+        e.meal_prep == null ? '' : e.meal_prep,
+        e.corrective == null ? '' : e.corrective,
+        csvEsc(e.note || '')
+      ].join(','));
+    });
+    return lines.join('\r\n') + '\r\n';
+  }
+
+  function markExported() {
+    try { localStorage.setItem(KEY_LAST_EXPORT, String(Date.now())); } catch (e) {}
+    renderExportNote();
+  }
+
+  function downloadCSV(monthStr) {
+    const csv = buildCSV(monthStr);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'subjective-' + monthStr + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    markExported();
+    toast('CSV exported');
+  }
+
+  function shareCSV(monthStr) {
+    const csv = buildCSV(monthStr);
+    const file = new File([csv], 'subjective-' + monthStr + '.csv', { type: 'text/csv' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Journal ' + monthStr }).then(function () {
+        markExported();
+      }).catch(function () {});
+    } else {
+      downloadCSV(monthStr);
+    }
+  }
+
+  function fillMonths() {
+    const sel = document.getElementById('monthSelect');
+    const today = todayStr();
+    const ty = Number(today.slice(0, 4)), tm = Number(today.slice(5, 7));
+    const sy = Number(START.slice(0, 4)), sm = Number(START.slice(5, 7));
+    const opts = [];
+    let y = sy, m = sm;
+    while (y < ty || (y === ty && m <= tm)) {
+      const val = y + '-' + String(m).padStart(2, '0');
+      const label = new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+      opts.push('<option value="' + val + '">' + label + '</option>');
+      m++;
+      if (m > 12) { m = 1; y++; }
+    }
+    sel.innerHTML = opts.join('');
+    sel.value = today.slice(0, 7);
+  }
+
+  function renderExportNote() {
+    const el = document.getElementById('exportNote');
+    let t = 0;
+    try { t = Number(localStorage.getItem(KEY_LAST_EXPORT) || 0); } catch (e) {}
+    if (!t) { el.textContent = 'Last export: never'; return; }
+    const days = Math.floor((Date.now() - t) / 86400000);
+    el.textContent = days <= 0 ? 'Last export: today' : 'Last export: ' + days + ' day' + (days === 1 ? '' : 's') + ' ago';
+  }
+
+  function init() {
+    loadStore();
+    buildForm();
+    fillMonths();
+    loadEntry(selectedDate);
+    renderHeader();
+    renderExportNote();
+
+    document.getElementById('saveBtn').addEventListener('click', function () {
+      entries[selectedDate] = collectEntry();
+      saveStore();
+      toast('Saved ✓');
+      renderHeader();
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', function () {
+      downloadCSV(document.getElementById('monthSelect').value);
+    });
+
+    if (navigator.canShare && navigator.share) {
+      const sb = document.getElementById('shareBtn');
+      sb.style.display = '';
+      sb.addEventListener('click', function () {
+        shareCSV(document.getElementById('monthSelect').value);
+      });
+    }
+
+    document.getElementById('calBtn').addEventListener('click', function () {
+      const ov = document.getElementById('calendarOverlay');
+      if (ov.classList.contains('hidden')) openCalendar(); else closeCalendar();
+    });
+
+    document.getElementById('calendarOverlay').addEventListener('click', function (e) {
+      if (e.target.id === 'calendarOverlay') closeCalendar();
+    });
+
+    document.getElementById('prevMonth').addEventListener('click', function () { shiftMonth(-1); });
+    document.getElementById('nextMonth').addEventListener('click', function () { shiftMonth(1); });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
